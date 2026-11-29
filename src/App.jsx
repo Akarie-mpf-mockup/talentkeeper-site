@@ -75,6 +75,11 @@ export default function TalentKeeperLandingPage() {
     setMobileOpen(false);
   };
 
+  const handleNavLink = href => {
+    if (href === '#consultation') selectContactType('導入相談');
+    else setMobileOpen(false);
+  };
+
   const handleFormChange = e => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleFormSubmit = async e => {
@@ -182,6 +187,7 @@ export default function TalentKeeperLandingPage() {
             <div className="hidden items-center gap-8 md:flex">
               {navLinks.map(([label, href]) => (
                 <a key={label} href={href} className="text-xs font-medium tracking-[0.12em] transition"
+                  onClick={() => handleNavLink(href)}
                   style={{ color: C.ltMuted }}
                   onMouseOver={e => e.target.style.color = C.accent}
                   onMouseOut={e => e.target.style.color = C.ltMuted}>
@@ -216,7 +222,7 @@ export default function TalentKeeperLandingPage() {
                 <a key={label} href={href}
                   className="rounded-xl px-4 py-3 text-sm font-semibold tracking-[0.08em] transition hover:opacity-80"
                   style={{ color: C.ltMuted, background: "rgba(0,0,0,0.04)" }}
-                  onClick={() => setMobileOpen(false)}>
+                  onClick={() => handleNavLink(href)}>
                   {label}
                 </a>
               ))}
