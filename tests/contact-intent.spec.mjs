@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+// Form navigation should be testable even when external font stylesheets are slow.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+});
+
 for (const width of [390, 1440]) {
   test.describe(`${width}px contact intent`, () => {
     test.use({ viewport: { width, height: 1000 } });
@@ -12,7 +17,7 @@ for (const width of [390, 1440]) {
       });
       await page.goto('/');
       const hero = page.locator('section').first();
-      await hero.getByRole('link', { name: '導入について相談する' }).click();
+      await page.locator('#pricing').getByRole('link', { name: '導入について相談する' }).first().click();
       await expect(page.locator('#request-type')).toHaveValue('導入相談');
       await hero.getByRole('link', { name: '資料を請求する' }).click();
       await expect(page.locator('#request-type')).toHaveValue('資料請求');

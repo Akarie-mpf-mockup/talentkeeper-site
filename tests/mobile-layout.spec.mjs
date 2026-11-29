@@ -17,8 +17,8 @@ for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
       expect(size.content).toBeLessThanOrEqual(size.viewport);
     };
     await checkWidth();
-    // Sample actual animation frames as each story enters the viewport.
-    for (const row of await page.locator('#story [style*="transition"]').all()) {
+    // Sample actual animation frames as each panel enters the viewport.
+    for (const row of await page.locator('[data-reveal-from="right"]').all()) {
       await row.evaluate(e => e.scrollIntoView({ block: 'center' }));
       for (let frame = 0; frame < 5; frame++) {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
@@ -38,10 +38,10 @@ for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
   });
 }
 
-test('mobile story fades without horizontal movement; table and menu remain usable', async ({ browser }) => {
+test('mobile panel fades without horizontal movement; table and menu remain usable', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.goto('/');
-  const storyRow = page.locator('#story [style*="transition"]').filter({ hasText: 'STEP 01' }).first();
+  const storyRow = page.locator('[data-reveal-from="right"]').first();
   expect(await storyRow.evaluate(e => getComputedStyle(e).transform)).toBe('none');
   await storyRow.scrollIntoViewIfNeeded();
   await expect(storyRow).toHaveCSS('opacity', '1');
@@ -62,7 +62,7 @@ test('mobile story fades without horizontal movement; table and menu remain usab
 test('horizontal reveals adapt across the desktop breakpoint', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 844 });
   await page.goto('/');
-  const row = page.locator('#story [style*="transition"]').filter({ hasText: 'STEP 03' }).first();
+  const row = page.locator('[data-reveal-from="right"]').last();
   await expect(row).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 40, 0)');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(row).toHaveCSS('transform', 'none');
