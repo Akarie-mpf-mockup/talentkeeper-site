@@ -274,7 +274,7 @@ export default function TalentKeeperLandingPage() {
                 </Reveal>
                 <Reveal delay={0.2}>
                   <p className="mt-5 text-xl font-bold" style={{ color: C.accent }}>
-                    声を拾う仕組みがあれば、多くの離職は防げます。
+                    声を拾う仕組みがあれば、多くの離職は防ぐことができます。
                   </p>
                   <p className="mt-3 text-lg leading-9" style={{ color: C.ltMuted }}>
                     100人以上のヒアリングが、このサービスの土台です。
