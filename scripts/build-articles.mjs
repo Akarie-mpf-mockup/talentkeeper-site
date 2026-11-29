@@ -79,21 +79,21 @@ function ctaHtml(cta) {
 }
 
 /* ── ページテンプレート ── */
-function template({ article, related, isHub, companyCase = false }) {
-  const sectionPath = companyCase ? '/case/' : SECTION_PATH;
-  const sectionTitle = companyCase ? '企業導入事例' : SECTION_TITLE;
-  const sectionHome = companyCase ? '/#cases' : SECTION_PATH;
-  const ogImage = companyCase ? 'home' : (article.slug || 'hub');
+function template({ article, related, isHub, companyCase = false, sectionPage }) {
+  const sectionPath = sectionPage?.path ?? (companyCase ? '/case/' : SECTION_PATH);
+  const sectionTitle = sectionPage?.label ?? (companyCase ? '企業導入事例' : SECTION_TITLE);
+  const sectionHome = sectionPath;
+  const ogImage = companyCase || sectionPage ? 'home' : (article.slug || 'hub');
   const url = ORIGIN + (article.slug ? `${sectionPath}${article.slug}/` : sectionPath);
   const crumbs = [
     { name: 'HOME', url: `${ORIGIN}/` },
     { name: sectionTitle, url: ORIGIN + sectionHome },
-    ...(isHub ? [] : [{ name: article.category || article.h1, url }]),
+    ...(isHub || sectionPage ? [] : [{ name: article.category || article.h1, url }]),
   ];
   const jsonLd = [
     {
       '@context': 'https://schema.org',
-      '@type': 'Article',
+      '@type': sectionPage ? 'WebPage' : 'Article',
       headline: article.h1,
       description: article.description,
       image: `${ORIGIN}/images/og/${ogImage}.jpg`,
@@ -124,7 +124,7 @@ function template({ article, related, isHub, companyCase = false }) {
 <link rel="canonical" href="${url}" />
 <link rel="icon" type="image/png" sizes="32x32" href="/images/logo/favicon-32.png" />
 <link rel="apple-touch-icon" href="/images/logo/apple-touch-icon.png" />
-<meta property="og:type" content="article" />
+<meta property="og:type" content="${sectionPage ? 'website' : 'article'}" />
 <meta property="og:site_name" content="TalentKeeper" />
 <meta property="og:title" content="${esc(article.seoTitle)}" />
 <meta property="og:description" content="${esc(article.description)}" />
@@ -147,11 +147,11 @@ function template({ article, related, isHub, companyCase = false }) {
       <img src="/images/logo/tk-lockup.png" alt="TalentKeeper" width="900" height="269" />
     </a>
     <nav class="nav-links">
-      <a href="/#how">SERVICE</a>
-      <a href="${SECTION_PATH}">VOICES</a>
-      <a href="/#cases">CASES</a>
-      <a href="/#pricing">PRICING</a>
-      <a class="nav-cta" href="/#contact">資料を請求する</a>
+      <a href="/features/">特長と機能</a>
+      <a href="/case/">導入事例</a>
+      <a href="${SECTION_PATH}">働く人の声</a>
+      <a href="/#consultation">お問い合わせ</a>
+      <a class="nav-cta" href="/#contact">資料請求</a>
     </nav>
   </div>
 </header>
@@ -167,7 +167,7 @@ function template({ article, related, isHub, companyCase = false }) {
 <main>
   <article>
     <header class="article-head wrap${companyCase ? ` company-article company-article--${esc(article.brand)}` : ''}">
-      <p class="kicker">${esc(article.kicker || SECTION_TITLE)}</p>
+      ${sectionPage ? '' : `<p class="kicker">${esc(article.kicker || SECTION_TITLE)}</p>`}
       ${companyCase && article.logo ? `<div class="company-identity"><div class="company-logo"><img src="${esc(article.logo)}" alt="${esc(article.company)}のロゴ" width="${esc(article.logoWidth)}" height="${esc(article.logoHeight)}" decoding="async" /></div><div class="company-identity-text"><p>${esc(article.category)}</p><p>${esc(article.company)}</p></div></div>` : ''}
       ${article.caseNo ? `<p class="case-no">${esc(article.caseNo)}<span class="tag">${esc(article.category)}</span></p>` : ''}
       <h1>${esc(article.h1)}</h1>
@@ -184,7 +184,7 @@ ${article.html}
     </div>
   </article>
 
-  <section class="related wrap">
+  ${sectionPage ? '' : `<section class="related wrap">
     <h2>${isHub ? '5つの事例を個別に読む' : '関連する事例'}</h2>
     <ul class="related-list">
       ${related.map(r => `<li>
@@ -196,7 +196,7 @@ ${article.html}
       </li>`).join('\n      ')}
       ${isHub ? '' : `<li class="related-hub"><a href="${sectionHome}">${companyCase ? '企業導入事例に戻る' : '5つの声をまとめて読む'}</a></li>`}
     </ul>
-  </section>
+  </section>`}
 </main>
 
 <footer class="site-footer">
@@ -208,7 +208,7 @@ ${article.html}
         <p class="footer-text">採用の、その先へ。</p>
       </div>
     </div>
-    <p class="footer-links"><a href="/">サービストップ</a><a href="/#pricing">料金</a><a href="/#contact">お問い合わせ</a></p>
+    <p class="footer-links"><a href="/">サービストップ</a><a href="/#pricing">料金</a><a href="/#consultation">お問い合わせ</a><a href="https://www.robottte.com/">運営会社</a></p>
     <p class="footer-copy">&copy; ${new Date().getFullYear()} TalentKeeper</p>
   </div>
 </footer>
@@ -280,6 +280,9 @@ sup{font-size:.6em;letter-spacing:0}
 .article-body li::before{content:"";position:absolute;left:0;top:.75em;width:8px;height:8px;border-radius:2px;background:var(--cta)}
 .article-body a{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(11,35,81,.35)}
 .article-body a:hover{color:var(--cta)}
+.article-body img{display:block;max-width:100%;height:auto;border-radius:12px}
+.article-body [id]{scroll-margin-top:90px}
+.case-index-logo{width:190px;max-height:110px;object-fit:contain}
 .article-body strong{font-weight:700;color:var(--text)}
 
 .cta{margin:56px 0;padding:32px;border-radius:16px;background:linear-gradient(180deg,#fefaf3,var(--cream));border:1px solid rgba(11,35,81,.14)}
@@ -398,6 +401,32 @@ ${(c.salesTalk || []).map(t => `- ${t}`).join('\n')}
   console.log('[voices] docs/sales-talk-track.md を生成');
 }
 
+function sectionPages() {
+  const features = fs.readFileSync(path.join(ROOT, 'content/features.md'), 'utf8');
+  return [
+    {
+      path: '/features/', label: '特長と機能', h1: 'TalentKeeperの特長と機能',
+      description: 'TalentKeeperの機能紹介。入社後フォローの継続サポート、離職予兆の早期把握、夜間・休日も24時間受け付ける社外窓口で、入社3ヶ月・半年の早期離職を防ぎます。',
+      html: md.render(features),
+    },
+    {
+      path: '/case/', label: '導入事例', h1: '導入事例一覧',
+      description: '介護・医療・小売など、さまざまな業種のTalentKeeper導入事例一覧。離職防止・定着支援に取り組む企業が、入社後フォローと離職予兆の把握をどう進めたかを紹介します。',
+      html: companyCases.map(c => `<section>
+        <h2>${esc(c.company)}</h2>
+        <img class="case-index-logo" src="${esc(c.logo)}" alt="${esc(c.company)}のロゴ" />
+        <p>${esc(c.category)}</p><p><strong>${esc(c.cardQuote)}</strong></p><p>${esc(c.cardSummary)}</p>
+        <p><a href="/case/${esc(c.slug)}/">${esc(c.company)}の事例を読む</a></p>
+      </section>`).join('\n'),
+    },
+    {
+      path: '/column/', label: 'コラム', h1: 'コラム',
+      description: '入社3ヶ月・半年の早期退職、介護職の離職率、特定技能の定期面談など、人材の定着と離職防止に役立つ情報を発信するTalentKeeperのコラムです。',
+      html: '<p>現在、公開中の記事はありません。</p>',
+    },
+  ];
+}
+
 /* ── 記事HTML + sitemap ── */
 function writeHtml() {
   if (!fs.existsSync(DIST)) throw new Error('dist がありません。先に vite build を実行してください。');
@@ -405,7 +434,12 @@ function writeHtml() {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'article.css'), CSS);
 
+  const sections = sectionPages();
   const pages = [
+    ...sections.map(section => ({
+      article: { ...section, seoTitle: `${section.label} | TalentKeeper` },
+      sectionPage: section, dir: path.join(DIST, section.path),
+    })),
     ...companyCases.map(c => ({
       article: c, related: companyCases.filter(o => o.slug !== c.slug),
       isHub: false, companyCase: true, dir: path.join(DIST, 'case', c.slug),
@@ -425,7 +459,7 @@ function writeHtml() {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [`${ORIGIN}/`, ORIGIN + SECTION_PATH, ...cases.map(c => `${ORIGIN}${SECTION_PATH}${c.slug}/`),
+  const urls = [`${ORIGIN}/`, ORIGIN + SECTION_PATH, ...sections.map(section => ORIGIN + section.path), ...cases.map(c => `${ORIGIN}${SECTION_PATH}${c.slug}/`),
     ...companyCases.map(c => `${ORIGIN}/case/${c.slug}/`)];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

@@ -86,3 +86,30 @@ body {
 @media (width < 1024px) {
   .reveal[data-reveal-from="left"], .reveal[data-reveal-from="right"] { transform: none; }
 }
+
+/* Keep the first action visible on short phones while preserving the large catchphrase. */
+@media (max-width: 639px) {
+  .home-hero > div { padding-block-start: 1rem; }
+  .home-hero h1 { gap: .3rem; padding: .35rem .55rem; }
+  .hero-industries { margin-top: .45rem; font-size: clamp(.75rem, 3.4vw, .875rem); }
+  .hero-catch { line-height: 1.12; text-wrap: balance; }
+  .hero-catch + p { margin-top: .65rem; line-height: 1.4; }
+  .hero-catch + p + p { margin-top: .4rem; font-size: 1rem; line-height: 1.5; }
+  .hero-actions { gap: .5rem; margin-top: .8rem; }
+  .hero-actions a { padding: .65rem .8rem; font-size: .875rem; }
+  .home-hero dl { margin-top: 1rem; padding-top: .5rem; }
+}
+
+@media (max-width: 359px) {
+  .home-hero > div { padding: .5rem .65rem 2rem; }
+  .home-hero h1 { font-size: .8rem; }
+  .hero-actions { gap: .35rem; }
+  .hero-actions a { padding-inline: .55rem; font-size: .8rem; }
+  .home-hero dl { margin-top: .5rem; }
+}
+@media (max-width: 359px) and (max-height: 600px) {
+  nav.sticky > div:first-child { padding-block: .3rem; }
+  .hero-catch { margin-top: .4rem; line-height: 1.07; }
+  .hero-actions { margin-top: .5rem; }
+  .home-hero dl { padding-top: .2rem; }
+}

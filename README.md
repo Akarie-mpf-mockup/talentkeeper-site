@@ -67,6 +67,13 @@ secondary: テキストリンク文言|/#how
 
 ---
 
+## トップページと詳細ページ
+
+最初の画面の文言、ボタン名、数字は `src/data/homeHero.js` で変更できます。
+機能ページの本文は `content/features.md`、企業の事例一覧は `content/case/*.md` から生成します。
+`npm run build` は `/features/`、`/case/`、`/column/` のHTMLとサイトマップも出力します。
+各ページのtitleとmeta descriptionは配信HTMLのheadに含まれます。コラムは記事がない間、ナビには表示しません。
+
 ## 企業導入事例
 
 企業導入事例は `content/case/*.md` で管理します。`npm run build` により、

@@ -11,6 +11,7 @@ test('local previews do not load Google Analytics', async ({ page }) => {
 });
 
 test('production pages initialize once, track CTAs and accepted leads without personal data', async ({ page, baseURL }) => {
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   // Serve built files under the production hostname, while blocking real analytics traffic.
   await page.route('https://www.talentkeeper.jp/**', async route => {
     const url = new URL(route.request().url());
@@ -25,9 +26,9 @@ test('production pages initialize once, track CTAs and accepted leads without pe
     expect(await page.locator('script[src*="googletagmanager.com/gtag/js"]').count()).toBe(1);
   }
   await page.goto('https://www.talentkeeper.jp/');
-  await page.locator('section').first().getByRole('link', { name: '導入について相談する' }).click();
+  await page.locator('#pricing').getByRole('link', { name: '導入について相談する' }).first().click();
   expect((await events(page)).filter(e => e[1] === 'cta_click')).toEqual([
-    ['event', 'cta_click', { cta_location: 'landing_section', request_type: 'consultation' }],
+    ['event', 'cta_click', { cta_location: 'pricing', request_type: 'consultation' }],
   ]);
   let attempts = 0;
   await page.route('https://formspree.io/f/xdapojqn', async route => {

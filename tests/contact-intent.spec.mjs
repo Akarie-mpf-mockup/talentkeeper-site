@@ -1,8 +1,39 @@
 import { test, expect } from '@playwright/test';
 
+// Form navigation should be testable even when external font stylesheets are slow.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+});
+
 for (const width of [390, 1440]) {
   test.describe(`${width}px contact intent`, () => {
     test.use({ viewport: { width, height: 1000 } });
+
+    test('reselecting the header inquiry restores the consultation form on the same hash', async ({ page }) => {
+      await page.route('https://formspree.io/f/xdapojqn', route =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+      const openInquiry = async () => {
+        if (width < 768) await page.getByRole('button', { name: 'メニュー', exact: true }).click();
+        await page.getByRole('navigation').getByRole('link', { name: 'お問い合わせ', exact: true }).click();
+        if (width < 768) await expect(page.getByRole('button', { name: 'メニュー' })).toHaveAttribute('aria-expanded', 'false');
+      };
+
+      await page.goto('/#consultation');
+      const requestType = page.locator('#request-type');
+      await requestType.selectOption('資料請求');
+      await page.locator('[name="company"]').fill('テスト会社');
+      await openInquiry();
+      await expect(requestType).toHaveValue('導入相談');
+      await expect(page.locator('[name="company"]')).toHaveValue('テスト会社');
+
+      await page.locator('[name="name"]').fill('テスト担当者');
+      await page.locator('[name="email"]').fill('test@example.invalid');
+      await page.getByRole('button', { name: '導入について相談する →', exact: true }).click();
+      await expect(page.getByRole('heading', { name: '導入相談を受け付けました' })).toBeVisible();
+      await openInquiry();
+      await expect(requestType).toBeVisible();
+      await expect(requestType).toHaveValue('導入相談');
+    });
 
     test('document request and consultation keep distinct intents through submission', async ({ page }) => {
       const requests = [];
@@ -12,7 +43,7 @@ for (const width of [390, 1440]) {
       });
       await page.goto('/');
       const hero = page.locator('section').first();
-      await hero.getByRole('link', { name: '導入について相談する' }).click();
+      await page.locator('#pricing').getByRole('link', { name: '導入について相談する' }).first().click();
       await expect(page.locator('#request-type')).toHaveValue('導入相談');
       await hero.getByRole('link', { name: '資料を請求する' }).click();
       await expect(page.locator('#request-type')).toHaveValue('資料請求');

@@ -33,11 +33,11 @@ for (const width of [390, 1440]) {
         expect(await articleLogo.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
         const fit = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         expect(fit).toBe(true);
-        const related = page.locator('.related-list a[href^="/case/"]');
+        const related = page.locator('.related-list a[href^="/case/"]:not([href="/case/"])');
         await expect(related).toHaveAttribute('href', companies.find(c => c.path !== company.path).path);
         await page.getByRole('link', { name: '企業導入事例に戻る', exact: true }).click();
-        await expect(page).toHaveURL(/\/#cases$/);
-        await expect(page.locator('[data-company-cases]')).toBeVisible();
+        await expect(page).toHaveURL(/\/case\/$/);
+        await expect(page.getByRole('heading', { name: '導入事例一覧' })).toBeVisible();
       }
       expect(errors).toEqual([]);
     });
@@ -52,7 +52,7 @@ test('sitemap retains every existing article and adds both company pages', async
   const oldPages = ['/voices/', '/voices/shinnyushain-kinmu-fuan/', '/voices/ojt-kyoiku-zure/',
     '/voices/kinmu-rule-fukohei/', '/voices/ido-kibo-career/', '/voices/work-life-balance-taishoku/'];
   expect(urls).toEqual(expect.arrayContaining(oldPages));
-  expect(new Set(urls).size).toBe(9);
+  expect(new Set(urls).size).toBe(12);
   for (const path of oldPages) {
     const article = await request.get(path);
     expect(article.ok()).toBe(true);
