@@ -56,7 +56,7 @@ export default function TalentKeeperLandingPage() {
   const [formData, setFormData] = useState({ company: '', name: '', email: '', size: '', message: '', requestType: window.location.hash === '#consultation' ? '導入相談' : '資料請求' });
   const [formStatus, setFormStatus] = useState('idle'); // idle | sending | sent | error
 
-  const navLinks = [["特長と機能", "/features/"], ["導入事例", "/case/"], ["働く人の声", "/voices/"], ["お問い合わせ", "#consultation"]];
+  const navLinks = [["特長と機能", "/features/"], ["導入事例", "/case/"], ["働く人の声", "/voices/"], ["お役立ち記事", "/column/"], ["お問い合わせ", "#consultation"]];
 
   useEffect(() => {
     const syncContactType = () => {
@@ -1121,7 +1121,7 @@ export default function TalentKeeperLandingPage() {
                 </div>
               </div>
               <div className="flex min-w-0 max-w-full flex-wrap justify-center gap-x-8 gap-y-4">
-                {[["特長と機能", "/features/"], ["導入事例", "/case/"], ["働く人の声", voicesHubHref], ["料金", "#pricing"]].map(([label, href]) => (
+                {[["特長と機能", "/features/"], ["導入事例", "/case/"], ["働く人の声", voicesHubHref], ["お役立ち記事", "/column/"], ["料金", "#pricing"]].map(([label, href]) => (
                   <a key={label} href={href} className="text-xs font-bold tracking-[0.08em]" style={{ color: C.textDim }}>{label}</a>
                 ))}
                 <a href="https://www.robottte.com/" target="_blank" rel="noopener noreferrer"

@@ -72,7 +72,7 @@ secondary: テキストリンク文言|/#how
 最初の画面の文言、ボタン名、数字は `src/data/homeHero.js` で変更できます。
 機能ページの本文は `content/features.md`、企業の事例一覧は `content/case/*.md` から生成します。
 `npm run build` は `/features/`、`/case/`、`/column/` のHTMLとサイトマップも出力します。
-各ページのtitleとmeta descriptionは配信HTMLのheadに含まれます。コラムは記事がない間、ナビには表示しません。
+各ページのtitleとmeta descriptionは配信HTMLのheadに含まれます。お役立ち記事は `/column/` に掲載し、ナビとフッターから案内します。
 
 ## 企業導入事例
 
@@ -146,3 +146,17 @@ LP側は `src/App.jsx` の `C` オブジェクト、記事側は `scripts/build-
 今回の開発実行記録は `docs/agent_runs/2026-10/2026-10-04-contact-intent.md`。
 変更理由・変更前後・検証結果の正本はVaultのタレントキーパー「サービスサイト/修正履歴」に保存します。
 公開済みかどうかは記録の公開状態を確認してください。ローカル修正と公開反映は別です。
+
+
+## お役立ち記事
+
+本文は `content/column/seo-011/` 〜 `seo-020/` の `article.md`、SEO情報は同じフォルダーの
+`metadata.md` を使用します。ZIPからこの2種類だけを取り込み、`review.md` は読み込みません。
+元ファイルはそのまま保存し、本文冒頭のH1をページ見出しとして一度だけ出力します。
+
+`npm run build` で一覧 `/column/` と詳細 `/column/seo-011/` 〜 `/column/seo-020/`、
+サイトマップを生成します。記事は導入事例と同じブランド配色・共通テンプレートを使い、
+表は狭い画面で横スクロールできます。本文内の出典とサービスリンクは原文を維持します。
+記事確認はビルド後に `npm run preview` を実行してください。
+
+検証: `npm run lint`、`npx playwright test tests/columns.spec.mjs tests/company-cases.spec.mjs tests/site-structure.spec.mjs tests/mobile-layout.spec.mjs --project=chromium`。

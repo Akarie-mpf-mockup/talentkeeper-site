@@ -27,13 +27,13 @@ test('top page heading order and both document request entries on a small screen
 });
 
 test('new pages serve distinct static HTML and link to their intended content', async ({ page, request }) => {
-  for (const [path, heading] of [['/features/', 'TalentKeeperの特長と機能'], ['/case/', '導入事例一覧'], ['/column/', 'コラム']]) {
+  for (const [path, heading] of [['/features/', 'TalentKeeperの特長と機能'], ['/case/', '導入事例一覧'], ['/column/', 'お役立ち記事']]) {
     const html = await (await request.get(path)).text();
     expect(html).toContain('<h1>' + heading + '</h1>');
     expect(html).toContain('rel="canonical" href="https://www.talentkeeper.jp' + path + '"');
     await page.goto(path);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('nav a[href="/column/"]')).toHaveCount(0);
+    await expect(page.locator('nav a[href="/column/"]')).toHaveCount(1);
   }
   await page.goto('/case/');
   await expect(page.locator('main a[href^="/case/"]')).toHaveCount(2);
