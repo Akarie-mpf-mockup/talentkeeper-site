@@ -79,16 +79,16 @@ function ctaHtml(cta) {
 }
 
 /* ── ページテンプレート ── */
-function template({ article, related, isHub, companyCase = false, sectionPage }) {
-  const sectionPath = sectionPage?.path ?? (companyCase ? '/case/' : SECTION_PATH);
-  const sectionTitle = sectionPage?.label ?? (companyCase ? '企業導入事例' : SECTION_TITLE);
+function template({ article, related, isHub, companyCase = false, column = false, sectionPage }) {
+  const sectionPath = column ? '/column/' : sectionPage?.path ?? (companyCase ? '/case/' : SECTION_PATH);
+  const sectionTitle = column ? 'お役立ち記事' : sectionPage?.label ?? (companyCase ? '企業導入事例' : SECTION_TITLE);
   const sectionHome = sectionPath;
-  const ogImage = companyCase || sectionPage ? 'home' : (article.slug || 'hub');
+  const ogImage = companyCase || column || sectionPage ? 'home' : (article.slug || 'hub');
   const url = ORIGIN + (article.slug ? `${sectionPath}${article.slug}/` : sectionPath);
   const crumbs = [
     { name: 'HOME', url: `${ORIGIN}/` },
     { name: sectionTitle, url: ORIGIN + sectionHome },
-    ...(isHub || sectionPage ? [] : [{ name: article.category || article.h1, url }]),
+    ...(isHub || sectionPage ? [] : [{ name: column ? article.h1 : article.category || article.h1, url }]),
   ];
   const jsonLd = [
     {
@@ -150,6 +150,7 @@ function template({ article, related, isHub, companyCase = false, sectionPage })
       <a href="/features/">特長と機能</a>
       <a href="/case/">導入事例</a>
       <a href="${SECTION_PATH}">働く人の声</a>
+      <a href="/column/">お役立ち記事</a>
       <a href="/#consultation">お問い合わせ</a>
       <a class="nav-cta" href="/#contact">資料請求</a>
     </nav>
@@ -179,22 +180,22 @@ function template({ article, related, isHub, companyCase = false, sectionPage })
         alt="${esc(article.photoAlt || '')}" width="1600" height="893" decoding="async" />
       <figcaption>※写真はイメージです</figcaption>
     </figure>` : ''}
-    <div class="article-body wrap">
+    <div class="article-body wrap${column || sectionPage?.path === '/column/' ? ' column-content' : ''}">
 ${article.html}
     </div>
   </article>
 
   ${sectionPage ? '' : `<section class="related wrap">
-    <h2>${isHub ? '5つの事例を個別に読む' : '関連する事例'}</h2>
+    <h2>${column ? 'ほかのお役立ち記事' : isHub ? '5つの事例を個別に読む' : '関連する事例'}</h2>
     <ul class="related-list">
       ${related.map(r => `<li>
         <a href="${sectionPath}${r.slug}/">
           <span class="related-tag">${esc(r.category)}</span>
-          <span class="related-quote">${companyCase ? esc(r.cardQuote) : `「${esc(r.cardQuote)}」`}</span>
+          <span class="related-quote">${companyCase || column ? esc(r.cardQuote) : `「${esc(r.cardQuote)}」`}</span>
           <span class="related-summary">${esc(r.cardSummary)}</span>
         </a>
       </li>`).join('\n      ')}
-      ${isHub ? '' : `<li class="related-hub"><a href="${sectionHome}">${companyCase ? '企業導入事例に戻る' : '5つの声をまとめて読む'}</a></li>`}
+      ${isHub ? '' : `<li class="related-hub"><a href="${sectionHome}">${column ? 'お役立ち記事一覧に戻る' : companyCase ? '企業導入事例に戻る' : '5つの声をまとめて読む'}</a></li>`}
     </ul>
   </section>`}
 </main>
@@ -314,6 +315,23 @@ sup{font-size:.6em;letter-spacing:0}
 .footer-copy{margin:24px 0 0;font-size:11px;color:#64748b}
 .print-url{display:none}
 
+/* お役立ち記事専用 */
+.column-content{overflow-wrap:anywhere}
+.column-table{overflow-x:auto;margin:28px 0;border:1px solid var(--border);border-radius:12px}
+.column-table:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.column-table table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px}
+.column-table th,.column-table td{padding:14px 16px;border:1px solid var(--border);text-align:left;vertical-align:top}
+.column-table th{background:var(--cream);color:var(--navy-deep)}
+.article-body .column-list{padding:0;background:none;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.article-body .column-list li{padding:0;margin:0;min-width:0}
+.article-body .column-list li::before{display:none}
+.column-list a{display:block;height:100%;padding:28px;border:1px solid var(--border);border-radius:16px;text-decoration:none;background:var(--cream)}
+.column-list a:hover{border-color:var(--cta)}
+.article-body .column-list h2{margin:12px 0 16px;padding:0;border:0;font-size:21px}
+.article-body .column-list p{margin:0 0 20px;font-size:14px}
+.column-category{font-size:12px;font-weight:700;color:var(--navy)}
+.column-read{font-size:13px;font-weight:700;color:var(--navy)}
+@media(max-width:600px){.article-body .column-list{grid-template-columns:1fr}.column-list a{padding:22px}}
 /* 商談資料としてPDF出力する用（ブラウザの「PDFで保存」） */
 @media print{
   @page{margin:14mm}
@@ -353,6 +371,33 @@ return fs.readdirSync(directory)
 const articles = readArticles(CONTENT_DIR);
 const companyCases = readArticles(path.join(ROOT, 'content/case'))
   .sort((a, b) => Number(a.order) - Number(b.order));
+
+// ZIPから取り込んだ本文・メタデータのみを読み込む。review.mdは読み込まない。
+const columnMd = new MarkdownIt({ html: false, linkify: false, typographer: false });
+const columnDir = path.join(ROOT, 'content/column');
+const columns = fs.readdirSync(columnDir, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && /^seo-\d{3}$/.test(entry.name))
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map(entry => {
+    const directory = path.join(columnDir, entry.name);
+    const body = fs.readFileSync(path.join(directory, 'article.md'), 'utf8');
+    const metadata = fs.readFileSync(path.join(directory, 'metadata.md'), 'utf8');
+    const meta = Object.fromEntries([...metadata.matchAll(/^- ([^：\r\n]+)：(.*)$/gm)].map(m => [m[1], m[2].trim()]));
+    const heading = body.match(/^# (.+)\r?\n/);
+    if (!heading || !meta['SEOタイトル'] || !meta['メタディスクリプション']) {
+      throw new Error(`記事の見出し・SEOメタデータが不足しています: ${entry.name}`);
+    }
+    const html = columnMd.render(body.slice(heading[0].length))
+      .replace(/<table>/g, '<div class="column-table" role="region" aria-label="記事の表（横にスクロールできます）" tabindex="0"><table>')
+      .replace(/<\/table>/g, '</table></div>');
+    return {
+      slug: entry.name, h1: heading[1], seoTitle: meta['SEOタイトル'],
+      description: meta['メタディスクリプション'],
+      keywords: [meta['主キーワード'], meta['副キーワード']].filter(Boolean).join('、'),
+      category: meta['検索意図'], kicker: 'お役立ち記事',
+      cardQuote: heading[1], cardSummary: meta['メタディスクリプション'], html,
+    };
+  });
 
 const hub = articles.find(a => a.type === 'hub');
 const cases = articles.filter(a => a.type === 'case').sort((a, b) => Number(a.order) - Number(b.order));
@@ -420,9 +465,10 @@ function sectionPages() {
       </section>`).join('\n'),
     },
     {
-      path: '/column/', label: 'コラム', h1: 'コラム',
-      description: '入社3ヶ月・半年の早期退職、介護職の離職率、特定技能の定期面談など、人材の定着と離職防止に役立つ情報を発信するTalentKeeperのコラムです。',
-      html: '<p>現在、公開中の記事はありません。</p>',
+      path: '/column/', label: 'お役立ち記事', h1: 'お役立ち記事',
+      description: 'オンボーディング、1on1面談、相談窓口、離職率の計算など、人材の定着と離職防止に役立つ記事を紹介します。',
+      html: `<p>新入社員の受け入れ、相談窓口、面談や離職率の集計など、人材の定着に役立つ情報を紹介します。</p>
+        <ul class="column-list">${columns.map(c => `<li><a href="/column/${esc(c.slug)}/"><span class="column-category">${esc(c.category)}</span><h2>${esc(c.h1)}</h2><p>${esc(c.description)}</p><span class="column-read">記事を読む →</span></a></li>`).join('')}</ul>`,
     },
   ];
 }
@@ -439,6 +485,10 @@ function writeHtml() {
     ...sections.map(section => ({
       article: { ...section, seoTitle: `${section.label} | TalentKeeper` },
       sectionPage: section, dir: path.join(DIST, section.path),
+    })),
+    ...columns.map(c => ({
+      article: c, related: columns.filter(o => o.slug !== c.slug).slice(0, 3),
+      column: true, dir: path.join(DIST, 'column', c.slug),
     })),
     ...companyCases.map(c => ({
       article: c, related: companyCases.filter(o => o.slug !== c.slug),
@@ -460,7 +510,7 @@ function writeHtml() {
 
   const today = new Date().toISOString().slice(0, 10);
   const urls = [`${ORIGIN}/`, ORIGIN + SECTION_PATH, ...sections.map(section => ORIGIN + section.path), ...cases.map(c => `${ORIGIN}${SECTION_PATH}${c.slug}/`),
-    ...companyCases.map(c => `${ORIGIN}/case/${c.slug}/`)];
+    ...companyCases.map(c => `${ORIGIN}/case/${c.slug}/`), ...columns.map(c => `${ORIGIN}/column/${c.slug}/`)];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>${u === `${ORIGIN}/` ? '1.0' : '0.8'}</priority></url>`).join('\n')}

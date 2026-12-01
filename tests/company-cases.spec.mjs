@@ -52,7 +52,7 @@ test('sitemap retains every existing article and adds both company pages', async
   const oldPages = ['/voices/', '/voices/shinnyushain-kinmu-fuan/', '/voices/ojt-kyoiku-zure/',
     '/voices/kinmu-rule-fukohei/', '/voices/ido-kibo-career/', '/voices/work-life-balance-taishoku/'];
   expect(urls).toEqual(expect.arrayContaining(oldPages));
-  expect(new Set(urls).size).toBe(12);
+  expect(new Set(urls).size).toBe(22);
   for (const path of oldPages) {
     const article = await request.get(path);
     expect(article.ok()).toBe(true);
