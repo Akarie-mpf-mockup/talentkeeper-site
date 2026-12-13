@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { promoteScheduledArticles } from '../scripts/promote-scheduled-articles.mjs';
+
+function fixture(root, slug) {
+  const dir = path.join(root, slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'article.md'), `# ${slug}\n`);
+  fs.writeFileSync(path.join(dir, 'metadata.md'), `- SEOタイトル：${slug}\n- メタディスクリプション：${slug}\n`);
+}
+
+test('promotes only due articles and is idempotent', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'talentkeeper-scheduled-'));
+  const sourceDir = path.join(root, 'private');
+  const contentDir = path.join(root, 'content', 'column');
+  fixture(sourceDir, 'seo-024');
+  fixture(sourceDir, 'seo-025');
+  fixture(sourceDir, 'seo-026');
+  fixture(contentDir, 'seo-022');
+
+  assert.deepEqual(promoteScheduledArticles({
+    sourceDir, contentDir, now: new Date('2026-12-14T08:59:59+09:00'),
+  }), []);
+  assert.equal(fs.existsSync(path.join(contentDir, 'seo-024')), false);
+  assert.equal(fs.existsSync(path.join(contentDir, 'seo-022/article.md')), true);
+
+  assert.deepEqual(promoteScheduledArticles({
+    sourceDir, contentDir, now: new Date('2026-12-14T09:00:00+09:00'),
+  }), ['seo-024', 'seo-025']);
+  assert.equal(fs.existsSync(path.join(contentDir, 'seo-024/article.md')), true);
+  assert.equal(fs.existsSync(path.join(contentDir, 'seo-026/article.md')), false);
+
+  assert.deepEqual(promoteScheduledArticles({
+    sourceDir, contentDir, now: new Date('2026-12-14T09:00:00+09:00'),
+  }), []);
+});
