@@ -25,6 +25,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Download private drafts
+        env:
+          DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
+        run: gcloud storage cp --recursive "$DRAFTS_URI" .private-drafts
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -33,7 +47,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
-        
+
+      - name: Promote articles whose JST publication time has arrived
+        run: node scripts/promote-scheduled-articles.mjs --source-dir .private-drafts --content-dir content/column
+
       - name: Build
         run: npm run build
 
@@ -48,3 +65,7 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Remove private drafts
+        if: always()
+        run: rm -rf .private-drafts
