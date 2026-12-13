@@ -23,6 +23,14 @@ test('promotes only due articles and is idempotent', () => {
   fixture(sourceDir, 'seo-026');
   fixture(sourceDir, 'seo-027');
   fixture(contentDir, 'seo-022');
+  fs.writeFileSync(path.join(sourceDir, '_schedule.json'), JSON.stringify({
+    articles: [
+      { slug: 'seo-024', publishAt: '2026-12-14T09:00:00+09:00' },
+      { slug: 'seo-025', publishAt: '2026-12-14T09:00:00+09:00' },
+      { slug: 'seo-026', publishAt: '2026-12-15T09:00:00+09:00' },
+      { slug: 'seo-027', publishAt: '2026-12-15T09:00:00+09:00' },
+    ],
+  }));
 
   assert.deepEqual(promoteScheduledArticles({
     sourceDir, contentDir, now: new Date('2026-12-14T08:59:59+09:00'),
