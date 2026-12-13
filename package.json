@@ -8,10 +8,12 @@
     "build": "vite build && node scripts/build-articles.mjs",
     "lint": "eslint .",
     "test:layout": "playwright test",
+    "test:scheduled": "node --test tests/scheduled-articles.test.mjs",
+    "prepare:scheduled": "node scripts/prepare-scheduled-drafts.mjs",
+    "upload:scheduled": "node scripts/upload-scheduled-drafts.mjs",
     "preview": "vite preview",
     "prebuild": "node scripts/build-articles.mjs --data-only",
-    "voices": "node scripts/build-articles.mjs --data-only",
-    "test:scheduled": "node --test tests/scheduled-articles.test.mjs"
+    "voices": "node scripts/build-articles.mjs --data-only"
   },
   "dependencies": {
     "react": "^19.2.4",
