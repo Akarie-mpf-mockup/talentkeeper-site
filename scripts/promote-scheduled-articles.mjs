@@ -21,10 +21,11 @@ export const PUBLISH_SCHEDULE = Object.freeze([
   ['seo-040', '2026-12-22T09:00:00+09:00'],
   ['seo-041', '2026-12-22T09:00:00+09:00'],
 ]);
+export const SCHEDULE_FILE = '_schedule.json';
 
 const REQUIRED_FILES = ['article.md', 'metadata.md'];
 
-function normalizeMetadata(slug, raw) {
+export function normalizeMetadata(slug, raw) {
   const lines = raw.split(/\r?\n/).map(line => {
     const match = line.match(/^-\s+([^：\s　]+?)(?:：|[\s　]+)(.*)$/);
     if (!match) return line;
@@ -35,8 +36,24 @@ function normalizeMetadata(slug, raw) {
   return lines.join('\n');
 }
 
+export function readSchedule(sourceDir) {
+  const schedulePath = path.join(sourceDir, SCHEDULE_FILE);
+  if (!fs.existsSync(schedulePath)) return PUBLISH_SCHEDULE;
+  const manifest = JSON.parse(fs.readFileSync(schedulePath, 'utf8'));
+  if (!Array.isArray(manifest.articles)) throw new Error(`${SCHEDULE_FILE} に articles 配列がありません`);
+  const schedule = manifest.articles.map(entry => [entry.slug, entry.publishAt]);
+  const seen = new Set();
+  for (const [slug, publishAt] of schedule) {
+    if (!/^seo-\d{3}$/.test(slug) || seen.has(slug) || Number.isNaN(new Date(publishAt).getTime())) {
+      throw new Error(`${SCHEDULE_FILE} の記事または公開日時が不正です: ${slug}`);
+    }
+    seen.add(slug);
+  }
+  return schedule;
+}
+
 export function promoteScheduledArticles({ sourceDir, contentDir, now = new Date() }) {
-  const due = PUBLISH_SCHEDULE.filter(([, publishAt]) => new Date(publishAt) <= now);
+  const due = readSchedule(sourceDir).filter(([, publishAt]) => new Date(publishAt) <= now);
   const promoted = [];
 
   for (const [slug] of due) {
