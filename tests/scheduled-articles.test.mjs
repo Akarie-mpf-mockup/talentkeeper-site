@@ -9,7 +9,9 @@ function fixture(root, slug) {
   const dir = path.join(root, slug);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'article.md'), `# ${slug}\n`);
-  fs.writeFileSync(path.join(dir, 'metadata.md'), `- SEOタイトル：${slug}\n- メタディスクリプション：${slug}\n`);
+  const titleKey = slug === 'seo-026' ? 'SEOタイトル・H1' : 'SEOタイトル';
+  const separator = slug === 'seo-026' ? ' ' : '：';
+  fs.writeFileSync(path.join(dir, 'metadata.md'), `- ${titleKey}${separator}${slug}\n- メタディスクリプション${separator}${slug}\n`);
 }
 
 test('promotes only due articles and is idempotent', () => {
@@ -19,6 +21,7 @@ test('promotes only due articles and is idempotent', () => {
   fixture(sourceDir, 'seo-024');
   fixture(sourceDir, 'seo-025');
   fixture(sourceDir, 'seo-026');
+  fixture(sourceDir, 'seo-027');
   fixture(contentDir, 'seo-022');
 
   assert.deepEqual(promoteScheduledArticles({
@@ -32,8 +35,14 @@ test('promotes only due articles and is idempotent', () => {
   }), ['seo-024', 'seo-025']);
   assert.equal(fs.existsSync(path.join(contentDir, 'seo-024/article.md')), true);
   assert.equal(fs.existsSync(path.join(contentDir, 'seo-026/article.md')), false);
+  assert.match(fs.readFileSync(path.join(contentDir, 'seo-024/metadata.md'), 'utf8'), /SEOタイトル：seo-024/);
 
   assert.deepEqual(promoteScheduledArticles({
     sourceDir, contentDir, now: new Date('2026-12-14T09:00:00+09:00'),
   }), []);
+
+  assert.deepEqual(promoteScheduledArticles({
+    sourceDir, contentDir, now: new Date('2026-12-15T09:00:00+09:00'),
+  }), ['seo-026', 'seo-027']);
+  assert.match(fs.readFileSync(path.join(contentDir, 'seo-026/metadata.md'), 'utf8'), /SEOタイトル：seo-026/);
 });
