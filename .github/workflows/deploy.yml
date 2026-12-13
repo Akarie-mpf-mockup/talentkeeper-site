@@ -34,10 +34,16 @@ jobs:
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Prepare private draft directory
+        run: mkdir -p .private-drafts
+
       - name: Download private drafts
         env:
           DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
-        run: gcloud storage cp --recursive "$DRAFTS_URI" .private-drafts
+        run: gcloud storage rsync --recursive "$DRAFTS_URI" .private-drafts/
+
+      - name: Verify private draft layout
+        run: test -f .private-drafts/seo-024/article.md
 
       - name: Setup Node
         uses: actions/setup-node@v4
