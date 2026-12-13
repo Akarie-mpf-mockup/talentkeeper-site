@@ -24,6 +24,17 @@ export const PUBLISH_SCHEDULE = Object.freeze([
 
 const REQUIRED_FILES = ['article.md', 'metadata.md'];
 
+function normalizeMetadata(slug, raw) {
+  const lines = raw.split(/\r?\n/).map(line => {
+    const match = line.match(/^-\s+([^：\s　]+?)(?:：|[\s　]+)(.*)$/);
+    if (!match) return line;
+    const key = match[1] === 'SEOタイトル・H1' ? 'SEOタイトル' : match[1];
+    return `- ${key}：${match[2]}`;
+  });
+  if (lines[0]?.startsWith('# SEOメタデータ')) lines[0] = `# ${slug} SEOメタデータ`;
+  return lines.join('\n');
+}
+
 export function promoteScheduledArticles({ sourceDir, contentDir, now = new Date() }) {
   const due = PUBLISH_SCHEDULE.filter(([, publishAt]) => new Date(publishAt) <= now);
   const promoted = [];
@@ -35,7 +46,9 @@ export function promoteScheduledArticles({ sourceDir, contentDir, now = new Date
       const source = path.join(sourceArticleDir, file);
       const target = path.join(targetArticleDir, file);
       if (!fs.existsSync(source)) throw new Error(`非公開原稿に必須ファイルがありません: ${source}`);
-      const sourceBody = fs.readFileSync(source);
+      const sourceBody = file === 'metadata.md'
+        ? Buffer.from(normalizeMetadata(slug, fs.readFileSync(source, 'utf8')))
+        : fs.readFileSync(source);
       if (fs.existsSync(target)) {
         const targetBody = fs.readFileSync(target);
         if (!sourceBody.equals(targetBody)) {
@@ -43,7 +56,8 @@ export function promoteScheduledArticles({ sourceDir, contentDir, now = new Date
         }
       } else {
         fs.mkdirSync(targetArticleDir, { recursive: true });
-        fs.copyFileSync(source, target);
+        if (file === 'metadata.md') fs.writeFileSync(target, sourceBody);
+        else fs.copyFileSync(source, target);
         if (file === 'metadata.md') promoted.push(slug);
       }
     }
