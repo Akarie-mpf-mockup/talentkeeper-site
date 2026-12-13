@@ -34,3 +34,37 @@ GitHub OIDCプロバイダと、`main`ブランチからのActionsだけを許�
 - 対象ブランチ: `main`
 
 ActionsのOIDC設定またはサービスアカウントの読み取り権限が不足している場合、原稿取得で失敗し、Pagesデプロイは実行されません。
+
+## VS Codeから予定を作成して登録する手順
+
+原稿を`.local-drafts/`配下へ置いたあと、まず予定だけをローカルに作成して確認します。次の例はseo-024〜seo-041を12月14日開始で登録用ステージへ整形します。
+
+```bash
+npm run prepare:scheduled -- \
+  --source-dir .local-drafts \
+  --output-dir .scheduled-upload \
+  --start-date 2026-12-14 \
+  --from seo-024 \
+  --to seo-041
+```
+
+`_schedule.json`に番号順・09:00 JST・2本/日の予定が出力されるので、内容を確認します。この段階ではGCSへ接続しません。
+
+確認後、Google Cloud CLIでアップロード用アカウントへログインします。
+
+```bash
+gcloud auth login service-support@robottte.com
+gcloud config set project mm-nc-2051
+gcloud storage ls gs://mm-nc-2051-talentkeeper-drafts
+```
+
+アップロードは明示的な確認フラグが必要です。
+
+```bash
+npm run upload:scheduled -- \
+  --staging-dir .scheduled-upload \
+  --gcs-uri gs://mm-nc-2051-talentkeeper-drafts \
+  --confirm-upload
+```
+
+アップロード対象は`article.md`、`metadata.md`、`_schedule.json`だけです。`review.md`などはステージにコピーされません。実際のGCS接続とアップロードは、このPRでは実行していません。
