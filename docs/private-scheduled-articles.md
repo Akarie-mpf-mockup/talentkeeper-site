@@ -2,7 +2,7 @@
 
 ## 動作
 
-`.github/workflows/scheduled-articles.yml` は、毎日00:00 UTC（日本時間09:00）に起動します。実行時に非公開Google Cloud Storageバケットから原稿を一時取得し、公開日時を迎えた記事だけを `content/column/` にコピーしてから既存の `npm run build` とGitHub Pagesデプロイを実行します。
+`.github/workflows/scheduled-articles.yml` と `.github/workflows/deploy.yml` は、非公開Google Cloud Storageバケットから原稿を一時取得し、公開日時を迎えた記事だけを `content/column/` にコピーしてから既存の `npm run build` とGitHub Pagesデプロイを実行します。前者は毎日00:00 UTC（日本時間09:00）の定時実行、後者は通常の `main` push 用です。
 
 原稿はGitHubリポジトリへ保存しません。未来の記事は `content/column/` にコピーされないため、一覧、サイトマップ、直接URLのいずれにも出力されません。既に同一内容が公開済みなら再コピーせず、内容が異なる場合はデプロイを停止します。
 
