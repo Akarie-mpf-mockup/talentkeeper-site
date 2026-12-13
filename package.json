@@ -10,7 +10,8 @@
     "test:layout": "playwright test",
     "preview": "vite preview",
     "prebuild": "node scripts/build-articles.mjs --data-only",
-    "voices": "node scripts/build-articles.mjs --data-only"
+    "voices": "node scripts/build-articles.mjs --data-only",
+    "test:scheduled": "node --test tests/scheduled-articles.test.mjs"
   },
   "dependencies": {
     "react": "^19.2.4",
