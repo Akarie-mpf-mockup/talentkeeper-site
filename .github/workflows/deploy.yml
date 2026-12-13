@@ -40,7 +40,7 @@ jobs:
       - name: Download private drafts
         env:
           DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
-        run: gcloud storage cp --recursive "$DRAFTS_URI" .private-drafts/
+        run: gcloud storage rsync --recursive "$DRAFTS_URI" .private-drafts/
 
       - name: Verify private draft layout
         run: test -f .private-drafts/seo-024/article.md
