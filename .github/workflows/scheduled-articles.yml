@@ -1,0 +1,71 @@
+name: Publish scheduled articles
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC: 00:00 UTC = 09:00 JST.
+    - cron: "0 0 14-22 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published source
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Download private drafts
+        env:
+          DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
+        run: gcloud storage cp --recursive "$DRAFTS_URI" .private-drafts
+
+      - name: Promote articles whose JST publication time has arrived
+        run: node scripts/promote-scheduled-articles.mjs --source-dir .private-drafts --content-dir content/column
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build
+        run: npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Remove private drafts
+        if: always()
+        run: rm -rf .private-drafts
