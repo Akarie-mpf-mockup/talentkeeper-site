@@ -27,27 +27,26 @@ test('manifest controls due articles and promotion is idempotent', () => {
   assert.deepEqual(promoteScheduledArticles({ sourceDir, contentDir, now: new Date('2026-12-15T09:00:00+09:00') }), ['seo-026', 'seo-027']);
   assert.equal(fs.existsSync(path.join(contentDir, 'seo-022/article.md')), true);
 });
-test('next batch preserves existing 18 articles and schedule', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'talentkeeper-prepare-'));
-  const baseDir = path.join(root, 'base'), sourceDir = path.join(root, 'source'), outputDir = path.join(root, 'output');
+test('GCS-only next batch assignment preserves existing schedule and is idempotent', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'talentkeeper-assign-'));
+  const sourceDir = path.join(root, 'private'), contentDir = path.join(root, 'content', 'column');
+  for (let i = 24; i <= 41; i++) fixture(sourceDir, `seo-${String(i).padStart(3, '0')}`);
   const existing = [];
-  for (let i = 24; i <= 41; i++) {
-    const slug = `seo-${String(i).padStart(3, '0')}`;
-    fixture(baseDir, slug);
-    existing.push({ slug, publishAt: `2026-12-${String(14 + Math.floor((i - 24) / 2)).padStart(2, '0')}T09:00:00+09:00` });
-  }
-  fs.writeFileSync(path.join(baseDir, '_schedule.json'), JSON.stringify({ version: 1, timezone: 'Asia/Tokyo', articles: existing }));
+  for (let i = 24; i <= 41; i++) existing.push({ slug: `seo-${String(i).padStart(3, '0')}`, publishAt: `2026-12-${String(14 + Math.floor((i - 24) / 2)).padStart(2, '0')}T09:00:00+09:00` });
+  fs.writeFileSync(path.join(sourceDir, '_schedule.json'), JSON.stringify({ version: 1, timezone: 'Asia/Tokyo', articles: existing }));
   fixture(sourceDir, 'seo-042');
   fixture(sourceDir, 'seo-043');
-  const result = spawnSync(process.execPath, [path.join(process.cwd(), 'scripts/prepare-scheduled-drafts.mjs'), '--source-dir', sourceDir, '--base-dir', baseDir, '--output-dir', outputDir, '--start-date', '2026-12-23', '--from', 'seo-042', '--to', 'seo-043'], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-  const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, '_schedule.json'), 'utf8'));
-  assert.equal(manifest.articles.length, 20);
+  const script = path.join(process.cwd(), 'scripts/assign-scheduled-drafts.mjs');
+  const args = ['--source-dir', sourceDir, '--content-dir', contentDir, '--now', '2026-12-14T09:00:00+09:00'];
+  assert.equal(spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' }).status, 0);
+  const first = fs.readFileSync(path.join(sourceDir, '_schedule.json'), 'utf8');
+  assert.equal(spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' }).status, 0);
+  const second = fs.readFileSync(path.join(sourceDir, '_schedule.json'), 'utf8');
+  assert.equal(second, first);
+  const manifest = JSON.parse(second);
   assert.deepEqual(manifest.articles.slice(0, 18), existing);
   assert.deepEqual(manifest.articles.slice(18), [
     { slug: 'seo-042', publishAt: '2026-12-23T09:00:00+09:00' },
     { slug: 'seo-043', publishAt: '2026-12-23T09:00:00+09:00' },
   ]);
-  assert.equal(fs.existsSync(path.join(outputDir, 'seo-024/article.md')), true);
-  assert.equal(fs.existsSync(path.join(outputDir, 'seo-043/metadata.md')), true);
 });
