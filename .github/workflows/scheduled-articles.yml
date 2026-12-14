@@ -1,8 +1,9 @@
 name: Publish scheduled articles
 
 on:
-  push:
-    branches: ["main"]
+  schedule:
+    # GitHub Actions cron is UTC: 00:00 UTC = 09:00 JST.
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,12 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  publish:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout published source
         uses: actions/checkout@v4
