@@ -16,34 +16,22 @@ function findCompleteArticles(root) {
   visit(root);
   return [...new Set(found)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
-function jstDate(now) {
-  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
-  return Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
-}
-function dateString(now) {
-  const p = jstDate(now);
-  return `${p.year}-${p.month}-${p.day}`;
-}
 function nextDate(date) {
-  const value = new Date(`${date}T00:00:00+09:00`);
-  value.setUTCDate(value.getUTCDate() + 1);
-  return value.toISOString().slice(0, 10);
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
-function nextOpenSlot(counts, now) {
-  let date = dateString(now);
-  while (true) {
-    const at = `${date}T09:00:00+09:00`;
-    if (new Date(at) > now && (counts.get(date) ?? 0) < 2) return at;
-    date = nextDate(date);
-  }
+function nextOpenSlot(existing, counts) {
+  let date = existing.length > 0
+    ? existing.map(article => article.publishAt.slice(0, 10)).sort().at(-1)
+    : new Date().toISOString().slice(0, 10);
+  if ((counts.get(date) ?? 0) >= 2) date = nextDate(date);
+  return `${date}T09:00:00+09:00`;
 }
-const sourceDir = arg('--source-dir'), contentDir = arg('--content-dir'), nowArg = arg('--now');
+const sourceDir = arg('--source-dir'), contentDir = arg('--content-dir');
 if (!sourceDir || !contentDir) {
-  console.error('Usage: node scripts/assign-scheduled-drafts.mjs --source-dir DIR --content-dir DIR [--now ISO]');
+  console.error('Usage: node scripts/assign-scheduled-drafts.mjs --source-dir DIR --content-dir DIR');
   process.exit(2);
 }
-const now = nowArg ? new Date(nowArg) : new Date();
-if (Number.isNaN(now.getTime())) throw new Error(`現在時刻が不正です: ${nowArg}`);
 const existing = readSchedule(sourceDir).map(([slug, publishAt]) => ({ slug, publishAt }));
 const registered = new Set(existing.map(article => article.slug));
 const counts = new Map();
@@ -57,13 +45,13 @@ const published = new Set(fs.existsSync(contentDir)
 const added = [];
 for (const slug of findCompleteArticles(sourceDir)) {
   if (registered.has(slug) || published.has(slug)) continue;
-  const publishAt = nextOpenSlot(counts, now);
+  const publishAt = nextOpenSlot(existing, counts);
   const date = publishAt.slice(0, 10);
   counts.set(date, (counts.get(date) ?? 0) + 1);
   registered.add(slug);
+  existing.push({ slug, publishAt });
   added.push({ slug, publishAt });
 }
-const articles = [...existing, ...added];
-fs.writeFileSync(path.join(sourceDir, SCHEDULE_FILE), `${JSON.stringify({ version: 1, timezone: 'Asia/Tokyo', articles }, null, 2)}\n`);
-console.log(`[scheduled-drafts] preserved ${existing.length}, assigned ${added.length}`);
+fs.writeFileSync(path.join(sourceDir, SCHEDULE_FILE), `${JSON.stringify({ version: 1, timezone: 'Asia/Tokyo', articles: existing }, null, 2)}\n`);
+console.log(`[scheduled-drafts] preserved ${existing.length - added.length}, assigned ${added.length}`);
 for (const article of added) console.log(`${article.publishAt} ${article.slug}`);
