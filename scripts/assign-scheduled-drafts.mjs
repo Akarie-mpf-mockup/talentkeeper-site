@@ -20,18 +20,28 @@ function nextDate(date) {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
-function nextOpenSlot(existing, counts) {
-  let date = existing.length > 0
-    ? existing.map(article => article.publishAt.slice(0, 10)).sort().at(-1)
-    : new Date().toISOString().slice(0, 10);
-  if ((counts.get(date) ?? 0) >= 2) date = nextDate(date);
+function jstDate(now) {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const values = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+function firstAvailableDate(now) {
+  const today = jstDate(now);
+  const nine = new Date(`${today}T09:00:00+09:00`);
+  return now < nine ? today : nextDate(today);
+}
+function nextOpenSlot(existing, counts, now) {
+  let date = firstAvailableDate(now);
+  while ((counts.get(date) ?? 0) >= 2) date = nextDate(date);
   return `${date}T09:00:00+09:00`;
 }
-const sourceDir = arg('--source-dir'), contentDir = arg('--content-dir');
+const sourceDir = arg('--source-dir'), contentDir = arg('--content-dir'), uploadedAt = arg('--uploaded-at');
 if (!sourceDir || !contentDir) {
-  console.error('Usage: node scripts/assign-scheduled-drafts.mjs --source-dir DIR --content-dir DIR');
+  console.error('Usage: node scripts/assign-scheduled-drafts.mjs --source-dir DIR --content-dir DIR [--uploaded-at ISO]');
   process.exit(2);
 }
+const now = uploadedAt ? new Date(uploadedAt) : new Date();
+if (Number.isNaN(now.getTime())) throw new Error(`アップロード時刻が不正です: ${uploadedAt}`);
 const existing = readSchedule(sourceDir).map(([slug, publishAt]) => ({ slug, publishAt }));
 const registered = new Set(existing.map(article => article.slug));
 const counts = new Map();
@@ -45,7 +55,7 @@ const published = new Set(fs.existsSync(contentDir)
 const added = [];
 for (const slug of findCompleteArticles(sourceDir)) {
   if (registered.has(slug) || published.has(slug)) continue;
-  const publishAt = nextOpenSlot(existing, counts);
+  const publishAt = nextOpenSlot(existing, counts, now);
   const date = publishAt.slice(0, 10);
   counts.set(date, (counts.get(date) ?? 0) + 1);
   registered.add(slug);
