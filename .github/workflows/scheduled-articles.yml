@@ -45,6 +45,9 @@ jobs:
       - name: Verify private draft layout
         run: test -f .private-drafts/seo-024/article.md
 
+      - name: Assign new drafts to JST publication slots
+        run: node scripts/assign-scheduled-drafts.mjs --source-dir .private-drafts --content-dir content/column
+
       - name: Promote articles whose JST publication time has arrived
         run: node scripts/promote-scheduled-articles.mjs --source-dir .private-drafts --content-dir content/column
 
