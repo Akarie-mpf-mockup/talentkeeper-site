@@ -1,26 +1,26 @@
 # 非公開原稿を使った予約公開
 
-## 動作
+## 継続運用
 
-`.github/workflows/scheduled-articles.yml` は、非公開Google Cloud Storageバケットから原稿を一時取得し、公開日時を迎えた記事だけを `content/column/` にコピーしてから既存の `npm run build` とGitHub Pagesデプロイを実行します。毎日00:00 UTC（日本時間09:00）に実行し、2026-12-14〜12-22はseo-024〜seo-041を2本ずつ公開します。
+定時ワークフローと通常デプロイはGCSから原稿を取得します。
 
-`.github/workflows/deploy.yml` も同じGCS取得・公開判定を行うため、通常の `main` push でも、それまでに公開日時を迎えた記事と既存記事を含めて再ビルドできます。
+1. `article.md`と`metadata.md`がそろった`seo-xxx/`だけを検出
+2. リポジトリに保存した予定メタデータと公開済み記事を既存状態として読み込む
+3. 未登録記事を、アップロード時刻より後の09:00 JST枠へ記事ID順・1日2本まで割り当て
+4. 新しい予定メタデータをリポジトリへ自動コミット
+5. 公開日時を迎えた記事だけを`content/column/`へコピーしてビルド
 
-原稿はGitHubリポジトリへ保存しません。未来の記事は `content/column/` にコピーされないため、一覧、サイトマップ、直接URLのいずれにも出力されません。既に同一内容が公開済みなら再コピーせず、内容が異なる場合はデプロイを停止します。
+予定メタデータは記事本文を含まない`data/scheduled-articles.json`です。GCSは読み取り専用のまま、翌日の新しいRunnerや通常デプロイでも一度決めた公開日時を再現できます。JSTの日付繰り上げは日付成分で計算します。
 
-## 有効化に必要な設定
+## GCS登録
 
-マージ後、`github-pages` Environmentに次を設定してください。
+GCSには記事IDごとのフォルダーを置くだけです。
 
-- Secret `GCP_WORKLOAD_IDENTITY_PROVIDER`: `projects/18173134733/locations/global/workloadIdentityPools/github-actions/providers/github`
-- Secret `GCP_SERVICE_ACCOUNT`: `talentkeeper-drafts-reader@mm-nc-2051.iam.gserviceaccount.com`
-- Secret `TALENTKEEPER_DRAFTS_GCS_URI`: `gs://mm-nc-2051-talentkeeper-drafts`
+```
+gs://mm-nc-2051-talentkeeper-drafts/seo-042/article.md
+gs://mm-nc-2051-talentkeeper-drafts/seo-042/metadata.md
+```
 
-登録状況とGCSへの実接続は、このPRからは確認できません。
+不完全なフォルダーは予約対象になりません。公開前記事は一覧・サイトマップ・直接URLに出力されません。
 
-## Google Cloud側
-
-- バケットと原稿オブジェクトを非公開にする
-- `seo-024/article.md` と `seo-024/metadata.md` のように記事ごとのサブフォルダーへ配置
-- サービスアカウントには対象バケットの読み取り権限だけを付与
-- GitHub OIDCプロバイダは `Akarie-mpf-mockup/talentkeeper-site` の `main` からのActionsを許可する
+GCSへの実接続、原稿アップロード、Secret登録、マージは未実施です。

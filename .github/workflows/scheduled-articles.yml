@@ -3,11 +3,11 @@ name: Publish scheduled articles
 on:
   schedule:
     # GitHub Actions cron is UTC: 00:00 UTC = 09:00 JST.
-    - cron: "0 0 14-22 12 *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -42,11 +42,11 @@ jobs:
           DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
         run: gcloud storage rsync --recursive "$DRAFTS_URI" .private-drafts/
 
+      - name: Load persistent schedule metadata
+        run: cp data/scheduled-articles.json .private-drafts/_schedule.json
+
       - name: Verify private draft layout
         run: test -f .private-drafts/seo-024/article.md
-
-      - name: Promote articles whose JST publication time has arrived
-        run: node scripts/promote-scheduled-articles.mjs --source-dir .private-drafts --content-dir content/column
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -56,6 +56,25 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+
+      - name: Assign new drafts to JST publication slots
+        run: node scripts/assign-scheduled-drafts.mjs --source-dir .private-drafts --content-dir content/column
+
+      - name: Persist schedule metadata
+        run: |
+          cp .private-drafts/_schedule.json data/scheduled-articles.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/scheduled-articles.json
+          if git diff --cached --quiet; then
+            echo "No schedule changes"
+          else
+            git commit -m "chore: update scheduled article metadata"
+            git push origin HEAD:main
+          fi
+
+      - name: Promote articles whose JST publication time has arrived
+        run: node scripts/promote-scheduled-articles.mjs --source-dir .private-drafts --content-dir content/column
 
       - name: Build
         run: npm run build
