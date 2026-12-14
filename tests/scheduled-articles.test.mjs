@@ -36,6 +36,14 @@ function runAssign(sourceDir, contentDir, uploadedAt) {
   if (uploadedAt) args.push('--uploaded-at', uploadedAt);
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 }
+function repositoryRoot() {
+  let current = process.cwd();
+  while (current !== path.dirname(current)) {
+    if (fs.existsSync(path.join(current, '.github', 'workflows'))) return current;
+    current = path.dirname(current);
+  }
+  throw new Error('repository root not found');
+}
 
 test('manifest controls due articles and promotion is idempotent', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'talentkeeper-scheduled-'));
@@ -83,4 +91,19 @@ test('December schedule ending before January upload uses future JST slots', () 
   assert.deepEqual(promoteScheduledArticles({ sourceDir: normalSource, contentDir: normalContent, now: new Date('2027-01-04T09:00:00+09:00') }), []);
   assert.equal(fs.existsSync(path.join(normalContent, 'seo-042/article.md')), true);
   assert.equal(fs.existsSync(path.join(normalContent, 'seo-045/article.md')), true);
+});
+
+test('workflow trigger and schedule persistence are explicit', () => {
+  const root = repositoryRoot();
+  const scheduled = fs.readFileSync(path.join(root, '.github/workflows/scheduled-articles.yml'), 'utf8');
+  const deploy = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
+  assert.match(scheduled, /cron: "0 0 \* \* \*"/);
+  assert.doesNotMatch(scheduled, /\n  push:/);
+  assert.match(deploy, /\n  push:\n    branches: \["main"\]/);
+  for (const workflow of [scheduled, deploy]) {
+    assert.match(workflow, /contents: write/);
+    assert.match(workflow, /cp data\/scheduled-articles\.json \.private-drafts\/_schedule\.json/);
+    assert.match(workflow, /git push origin HEAD:main/);
+  }
+  assert.equal(fs.existsSync(path.join(root, 'data/scheduled-articles.json')), true);
 });
