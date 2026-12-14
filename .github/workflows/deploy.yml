@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,13 +35,13 @@ jobs:
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Prepare private draft directory
-        run: mkdir -p .private-drafts
-
       - name: Download private drafts
         env:
           DRAFTS_URI: ${{ secrets.TALENTKEEPER_DRAFTS_GCS_URI }}
-        run: gcloud storage rsync --recursive "$DRAFTS_URI" .private-drafts/
+        run: |
+          test "$DRAFTS_URI" = "gs://mm-nc-2051-talentkeeper-drafts"
+          mkdir -p .private-drafts
+          gcloud storage cp --recursive "$DRAFTS_URI/*" .private-drafts/
 
       - name: Load persistent schedule metadata
         run: cp data/scheduled-articles.json .private-drafts/_schedule.json
