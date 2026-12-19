@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { columnSlugs } from './published-columns.mjs';
 
 const companies = [
   { name: '株式会社ワイズマート', path: '/case/wisemart-retention-support/' },
@@ -55,8 +56,11 @@ test('sitemap retains every existing article and adds both company pages', async
   const oldPages = ['/voices/', '/voices/shinnyushain-kinmu-fuan/', '/voices/ojt-kyoiku-zure/',
     '/voices/kinmu-rule-fukohei/', '/voices/ido-kibo-career/', '/voices/work-life-balance-taishoku/'];
   expect(urls).toEqual(expect.arrayContaining(oldPages));
-  expect(new Set(urls).size).toBe(22);
-  for (const path of oldPages) {
+  const columnPages = columnSlugs.map(slug => `/column/${slug}/`);
+  expect(urls).toEqual(expect.arrayContaining(['/','/features/','/case/','/column/', ...columnPages]));
+  expect(urls.filter(path => path.startsWith('/column/') && path !== '/column/').sort()).toEqual(columnPages.sort());
+  expect(new Set(urls).size).toBe(urls.length);
+  for (const path of [...oldPages, ...columnPages, ...companies.map(company => company.path)]) {
     const article = await request.get(path);
     expect(article.ok()).toBe(true);
     expect(await article.text()).toContain('<h1>');
