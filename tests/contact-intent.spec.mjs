@@ -63,15 +63,22 @@ for (const width of [390, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
 
-    test('article entry, price plan, and failed submission preserve consultation intent', async ({ page }) => {
+    test('article entry opens support details', async ({ page }) => {
+      await page.goto('/voices/shinnyushain-kinmu-fuan/');
+      const cta = page.getByRole('link', { name: '社外窓口と3層のサポート体制を見る', exact: true });
+      await expect(cta).toHaveCount(1);
+      await expect(cta).toHaveAttribute('href', '/features/#support');
+      await cta.click();
+      await expect(page).toHaveURL(/\/features\/#support$/);
+      await expect(page.locator('#support')).toBeVisible();
+    });
+
+    test('price plan and failed submission preserve consultation intent', async ({ page }) => {
       let attempts = 0;
       await page.route('https://formspree.io/f/xdapojqn', async route => {
         attempts += 1;
         await route.fulfill({ status: attempts === 1 ? 500 : 200, contentType: 'application/json', body: '{}' });
       });
-      await page.goto('/voices/shinnyushain-kinmu-fuan/');
-      await page.getByRole('link', { name: '入社後フォローについて相談する', exact: true }).click();
-      await expect(page.locator('#request-type')).toHaveValue('導入相談');
       await page.goto('/#pricing');
       await page.locator('#pricing').getByRole('link', { name: '導入について相談する' }).first().click();
       await expect(page.locator('#request-type')).toHaveValue('導入相談');
