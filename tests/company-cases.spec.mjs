@@ -26,7 +26,10 @@ for (const width of [390, 1440]) {
         await expect(page.locator('h1')).toHaveCount(1);
         await expect(page.locator('.company-identity')).toContainText(company.name);
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.talentkeeper.jp${company.path}`);
-        await expect(page.locator('.cta')).toHaveCount(2);
+        await expect(page.locator('.cta')).toHaveCount(1);
+        const requestLink = page.locator('.cta').getByRole('link', { name: 'タレントキーパーのサービス資料を請求する（無料）', exact: true });
+        await expect(requestLink).toBeVisible();
+        await expect(requestLink).toHaveAttribute('href', '/#contact');
         await expect(page.locator('.article-body')).not.toContainText(/CTA設置位置|出典台帳|社内限定|@@CTA|:::cta/);
         const articleLogo = page.locator('.company-logo img');
         await expect(articleLogo).toHaveJSProperty('complete', true);
