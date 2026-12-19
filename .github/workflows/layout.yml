@@ -22,3 +22,23 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm run test:layout
+
+  # Diagnostic only: distinguish pre-existing failures from this PR's regressions.
+  baseline-layout:
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      # The base revision omits the test runner from package.json.
+      - run: npm install --no-save --legacy-peer-deps @playwright/test@1.66.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - run: npm run test:layout

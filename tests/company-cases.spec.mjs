@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { columnSlugs } from './published-columns.mjs';
 
 const companies = [
   { name: '株式会社ワイズマート', path: '/case/wisemart-retention-support/' },
@@ -26,7 +27,10 @@ for (const width of [390, 1440]) {
         await expect(page.locator('h1')).toHaveCount(1);
         await expect(page.locator('.company-identity')).toContainText(company.name);
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.talentkeeper.jp${company.path}`);
-        await expect(page.locator('.cta')).toHaveCount(2);
+        await expect(page.locator('.cta')).toHaveCount(1);
+        const requestLink = page.locator('.cta').getByRole('link', { name: 'タレントキーパーのサービス資料を請求する（無料）', exact: true });
+        await expect(requestLink).toBeVisible();
+        await expect(requestLink).toHaveAttribute('href', '/#contact');
         await expect(page.locator('.article-body')).not.toContainText(/CTA設置位置|出典台帳|社内限定|@@CTA|:::cta/);
         const articleLogo = page.locator('.company-logo img');
         await expect(articleLogo).toHaveJSProperty('complete', true);
@@ -52,8 +56,11 @@ test('sitemap retains every existing article and adds both company pages', async
   const oldPages = ['/voices/', '/voices/shinnyushain-kinmu-fuan/', '/voices/ojt-kyoiku-zure/',
     '/voices/kinmu-rule-fukohei/', '/voices/ido-kibo-career/', '/voices/work-life-balance-taishoku/'];
   expect(urls).toEqual(expect.arrayContaining(oldPages));
-  expect(new Set(urls).size).toBe(22);
-  for (const path of oldPages) {
+  const columnPages = columnSlugs.map(slug => `/column/${slug}/`);
+  expect(urls).toEqual(expect.arrayContaining(['/','/features/','/case/','/column/', ...columnPages]));
+  expect(urls.filter(path => path.startsWith('/column/') && path !== '/column/').sort()).toEqual(columnPages.sort());
+  expect(new Set(urls).size).toBe(urls.length);
+  for (const path of [...oldPages, ...columnPages, ...companies.map(company => company.path)]) {
     const article = await request.get(path);
     expect(article.ok()).toBe(true);
     expect(await article.text()).toContain('<h1>');
