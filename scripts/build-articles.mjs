@@ -72,10 +72,19 @@ function ctaHtml(cta) {
       <p class="cta-title">${esc(cta.title || '')}</p>
       ${cta.body ? `<p class="cta-body">${esc(cta.body)}</p>` : ''}
       <div class="cta-actions">
-        ${pLabel ? `<a class="btn-primary" href="${esc(pHref || '/#contact')}">${esc(pLabel)}</a>` : ''}
-        ${sLabel ? `<a class="btn-secondary" href="${esc(sHref || '/#contact')}">${esc(sLabel)}</a>` : ''}
+        ${pLabel && md.validateLink(pHref || '/#contact') ? `<a class="btn-primary" href="${esc(pHref || '/#contact')}">${esc(pLabel)}</a>` : ''}
+        ${sLabel && md.validateLink(sHref || '/#contact') ? `<a class="btn-secondary" href="${esc(sHref || '/#contact')}">${esc(sLabel)}</a>` : ''}
       </div>
     </aside>`;
+}
+
+function renderWithCtas(renderer, body) {
+  const { body: stripped, ctas } = extractCtas(body);
+  let html = renderer.render(stripped);
+  ctas.forEach((cta, index) => {
+    html = html.replace(`<p>@@CTA${index}@@</p>`, () => ctaHtml(cta));
+  });
+  return html;
 }
 
 /* ── ページテンプレート ── */
@@ -360,11 +369,7 @@ return fs.readdirSync(directory)
   .map(file => {
     const raw = fs.readFileSync(path.join(directory, file), 'utf8');
     const { data, body } = parseFrontMatter(raw);
-    const { body: stripped, ctas } = extractCtas(body);
-    let html = md.render(stripped);
-    ctas.forEach((cta, i) => {
-      html = html.replace(new RegExp(`<p>@@CTA${i}@@</p>`), ctaHtml(cta));
-    });
+    const html = renderWithCtas(md, body);
     return { ...data, file, html };
   });
 }
@@ -387,7 +392,7 @@ const columns = fs.readdirSync(columnDir, { withFileTypes: true })
     if (!heading || !meta['SEOタイトル'] || !meta['メタディスクリプション']) {
       throw new Error(`記事の見出し・SEOメタデータが不足しています: ${entry.name}`);
     }
-    const html = columnMd.render(body.slice(heading[0].length))
+    const html = renderWithCtas(columnMd, body.slice(heading[0].length))
       .replace(/<table>/g, '<div class="column-table" role="region" aria-label="記事の表（横にスクロールできます）" tabindex="0"><table>')
       .replace(/<\/table>/g, '</table></div>');
     return {
