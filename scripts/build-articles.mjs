@@ -78,13 +78,47 @@ function ctaHtml(cta) {
     </aside>`;
 }
 
-function renderWithCtas(renderer, body) {
+function renderWithCtas(renderer, body, addDefaults = false) {
   const { body: stripped, ctas } = extractCtas(body);
-  let html = renderer.render(stripped);
+  const markdown = addDefaults && ctas.length < 3 ? addColumnCtas(renderer, stripped, ctas) : stripped;
+  let html = renderer.render(markdown);
   ctas.forEach((cta, index) => {
     html = html.replace(`<p>@@CTA${index}@@</p>`, () => ctaHtml(cta));
   });
   return html;
+}
+
+const columnCtas = [
+  { title: '相談受付・フォロー体制', primary: 'タレントキーパーの相談受付・フォロー体制を見る|/features/#support' },
+  { title: '料金プラン', primary: 'タレントキーパーの料金プランを確認する|/#pricing' },
+  { title: 'サービス資料', primary: 'タレントキーパーのサービス資料を請求する（無料）|/#contact' },
+];
+
+function addColumnCtas(renderer, body, ctas) {
+  const lines = body.split(/\r?\n/);
+  const blocks = renderer.parse(body, {}).filter(token => token.level === 0 && token.map);
+  const midpoint = lines.length / 2;
+  const sectionLines = blocks.filter(token => token.tag === 'h2').map(token => token.map[0]);
+  const boundaries = sectionLines.length ? sectionLines : blocks.map(token => token.map[1]);
+  const middle = boundaries.reduce((nearest, line) =>
+    Math.abs(line - midpoint) < Math.abs(nearest - midpoint) ? line : nearest,
+  boundaries[0] ?? lines.length);
+  const intro = blocks[0]?.type === 'paragraph_open' ? Math.min(blocks[0].map[1], middle) : 0;
+  const positions = [intro, middle, lines.length];
+  const available = new Set([0, 1, 2]);
+
+  lines.forEach((line, index) => {
+    if (!/^@@CTA\d+@@$/.test(line)) return;
+    const [nearest] = [...available].sort((a, b) =>
+      Math.abs(positions[a] - index) - Math.abs(positions[b] - index));
+    available.delete(nearest);
+  });
+
+  for (const slot of [...available].reverse()) {
+    const index = ctas.push(columnCtas[slot]) - 1;
+    lines.splice(positions[slot], 0, '', `@@CTA${index}@@`, '');
+  }
+  return lines.join('\n');
 }
 
 /* ── ページテンプレート ── */
@@ -392,7 +426,7 @@ const columns = fs.readdirSync(columnDir, { withFileTypes: true })
     if (!heading || !meta['SEOタイトル'] || !meta['メタディスクリプション']) {
       throw new Error(`記事の見出し・SEOメタデータが不足しています: ${entry.name}`);
     }
-    const html = renderWithCtas(columnMd, body.slice(heading[0].length))
+    const html = renderWithCtas(columnMd, body.slice(heading[0].length), true)
       .replace(/<table>/g, '<div class="column-table" role="region" aria-label="記事の表（横にスクロールできます）" tabindex="0"><table>')
       .replace(/<\/table>/g, '</table></div>');
     return {
